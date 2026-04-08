@@ -1,7 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+// routes/web.php
+use App\Http\Controllers\FuelController;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dashboard', [FuelController::class, 'index']);
+    Route::post('/fuel', [FuelController::class, 'store']);
+    Route::delete('/fuel/{id}', [FuelController::class, 'destroy']);
 });
