@@ -1,8 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+// routes/web.php
+use App\Http\Controllers\FuelController;
 
-// Redirect root to frontend
-Route::get('/', function () {
-    return response()->json(['message' => 'Smart Gas API is running']);
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dashboard', [FuelController::class, 'index']);
+    Route::post('/fuel', [FuelController::class, 'store']);
+    Route::delete('/fuel/{id}', [FuelController::class, 'destroy']);
 });

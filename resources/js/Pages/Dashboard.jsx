@@ -1,143 +1,53 @@
-import React, { useState, useEffect } from 'react';
-import FuelEntryForm from '../Components/FuelEntryForm';
-import FuelEntryList from '../Components/FuelEntryList';
+import React, { useState } from 'react';
+import { Inertia } from '@inertiajs/inertia';
 
-export default function Dashboard() {
-    const [entries, setEntries] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [message, setMessage] = useState('');
+export default function Dashboard({ fuelEntries }) {
+    const [stationName, setStationName] = useState('');
+    const [fuelType, setFuelType] = useState('Diesel');
+    const [price, setPrice] = useState('');
 
-    const fetchEntries = async () => {
-        setLoading(true);
-        try {
-            const response = await fetch('/api/fuel-entries');
-            const data = await response.json();
-            setEntries(data);
-        } catch (error) {
-            setMessage('Error fetching entries: ' + error.message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchEntries();
-    }, []);
-
-    const handleAddEntry = async (entry) => {
-        try {
-            const response = await fetch('/api/fuel-entries', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
-                },
-                body: JSON.stringify(entry),
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to add entry');
-            }
-
-            const newEntry = await response.json();
-            setEntries([...entries, newEntry]);
-            setMessage('Entry added successfully!');
-            setTimeout(() => setMessage(''), 3000);
-        } catch (error) {
-            setMessage('Error: ' + error.message);
-        }
-    };
-
-    const handleDeleteEntry = async (id) => {
-        if (!confirm('Are you sure?')) return;
-
-        try {
-            const response = await fetch(`/api/fuel-entries/${id}`, {
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to delete entry');
-            }
-
-            setEntries(entries.filter(entry => entry.id !== id));
-            setMessage('Entry deleted successfully!');
-            setTimeout(() => setMessage(''), 3000);
-        } catch (error) {
-            setMessage('Error: ' + error.message);
-        }
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        Inertia.post('/fuel', { station_name: stationName, fuel_type: fuelType, price_per_liter: price });
     };
 
     return (
-        <div className="container">
-            <style>{`
-                .container {
-                    max-width: 1200px;
-                    margin: 0 auto;
-                    padding: 20px;
-                }
-                h1 {
-                    margin-bottom: 30px;
-                    color: #111827;
-                }
-                .dashboard-grid {
-                    display: grid;
-                    grid-template-columns: 1fr 2fr;
-                    gap: 20px;
-                }
-                @media (max-width: 768px) {
-                    .dashboard-grid {
-                        grid-template-columns: 1fr;
-                    }
-                }
-                .alert {
-                    padding: 12px 16px;
-                    border-radius: 6px;
-                    margin-bottom: 16px;
-                    animation: slideIn 0.3s ease;
-                }
-                .alert-success {
-                    background-color: #d1fae5;
-                    color: #065f46;
-                    border: 1px solid #6ee7b7;
-                }
-                .alert-error {
-                    background-color: #fee2e2;
-                    color: #991b1b;
-                    border: 1px solid #fca5a5;
-                }
-                @keyframes slideIn {
-                    from {
-                        opacity: 0;
-                        transform: translateY(-10px);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0);
-                    }
-                }
-            `}</style>
+        <div className="p-5">
+            <h1 className="text-2xl font-bold mb-4">SmartGas Dashboard</h1>
 
-            <h1>Smart Gas Manager</h1>
+            {/* Input Form */}
+            <form onSubmit={handleSubmit} className="mb-6">
+                <input type="text" placeholder="Station Name" value={stationName} onChange={(e) => setStationName(e.target.value)} className="border p-2 mr-2" />
+                <select value={fuelType} onChange={(e) => setFuelType(e.target.value)} className="border p-2 mr-2">
+                    <option>Diesel</option>
+                    <option>Unleaded</option>
+                    <option>Premium</option>
+                </select>
+                <input type="number" placeholder="Price per Liter" value={price} onChange={(e) => setPrice(e.target.value)} className="border p-2 mr-2" />
+                <button type="submit" className="bg-blue-500 text-white px-4 py-2">Add</button>
+            </form>
 
-            {message && (
-                <div className={`alert alert-${message.includes('Error') ? 'error' : 'success'}`}>
-                    {message}
-                </div>
-            )}
-
-            <div className="dashboard-grid">
-                <FuelEntryForm onAddEntry={handleAddEntry} />
-                <FuelEntryList
-                    entries={entries}
-                    loading={loading}
-                    onDeleteEntry={handleDeleteEntry}
-                    onRefresh={fetchEntries}
-                />
-            </div>
+            {/* Fuel Table */}
+            <table className="w-full border">
+                <thead>
+                    <tr>
+                        <th className="border px-2">Station</th>
+                        <th className="border px-2">Fuel Type</th>
+                        <th className="border px-2">Price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {fuelEntries.map((entry) => (
+                        <tr key={entry.id}>
+                            <td className="border px-2">{entry.station_name}</td>
+                            <td className="border px-2">{entry.fuel_type}</td>
+                            <td className={`border px-2 ${entry.price_per_liter > 90 ? 'text-red-600' : 'text-green-600'}`}>
+                                {entry.price_per_liter}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
         </div>
     );
 }

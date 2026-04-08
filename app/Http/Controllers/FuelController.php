@@ -1,55 +1,45 @@
 <?php
 
+// app/Http/Controllers/FuelController.php
 namespace App\Http\Controllers;
 
-use App\Models\FuelEntry;
 use Illuminate\Http\Request;
+use App\Models\FuelEntry;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\Auth;
 
 class FuelController extends Controller
 {
+    // Fetch all entries for authenticated user
     public function index()
     {
-        return FuelEntry::all();
+        $fuelEntries = FuelEntry::where('user_id', Auth::id())->get();
+        return Inertia::render('Dashboard', ['fuelEntries' => $fuelEntries]);
     }
 
+    // Store a new fuel entry
     public function store(Request $request)
     {
-        try {
-            $validated = $request->validate([
-                'amount' => 'required|numeric|min:0.01',
-                'price_per_unit' => 'required|numeric|min:0.01',
-                'location' => 'nullable|string|max:255',
-                'notes' => 'nullable|string',
-            ]);
+        $request->validate([
+            'station_name' => 'required|string|max:255',
+            'fuel_type' => 'required|in:Diesel,Unleaded,Premium',
+            'price_per_liter' => 'required|numeric|min:0.01',
+        ]);
 
-            // Create or get default user
-            $user = \App\Models\User::firstOrCreate(
-                ['email' => 'default@smartgas.local'],
-                ['name' => 'Default User', 'password' => bcrypt('password')]
-            );
+        FuelEntry::create([
+            'user_id' => Auth::id(),
+            'station_name' => $request->station_name,
+            'fuel_type' => $request->fuel_type,
+            'price_per_liter' => $request->price_per_liter,
+        ]);
 
-            $entry = FuelEntry::create([
-                'user_id' => $user->id,
-                ...$validated,
-            ]);
-
-            return response()->json($entry, 201);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json(['error' => 'Validation failed', 'details' => $e->errors()], 422);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
+        return redirect()->back()->with('success', 'Fuel entry added!');
     }
 
+    // Optional: Delete entry
     public function destroy($id)
     {
-        $entry = FuelEntry::find($id);
-        
-        if (!$entry) {
-            return response()->json(['error' => 'Not found'], 404);
-        }
-
-        $entry->delete();
-        return response()->json(['success' => true]);
+        FuelEntry::findOrFail($id)->delete();
+        return redirect()->back()->with('success', 'Fuel entry deleted!');
     }
 }

@@ -2,17 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class FuelEntry extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'amount',
-        'price_per_unit',
-        'location',
-        'notes',
-    ];
+    use HasFactory;
+
+    protected $fillable = ['user_id', 'station_name', 'fuel_type', 'price_per_liter'];
 
     public function user()
     {

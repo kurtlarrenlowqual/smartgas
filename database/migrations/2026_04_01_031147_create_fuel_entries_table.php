@@ -6,21 +6,19 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void
-    {
-        Schema::create('fuel_entries', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->decimal('amount', 10, 2);
-            $table->decimal('price_per_unit', 10, 2);
-            $table->string('location')->nullable();
-            $table->text('notes')->nullable();
-            $table->timestamps();
-        });
-    }
+    public function up()
+{
+    Schema::create('fuel_entries', function (Blueprint $table) {
+        $table->id();
+        $table->unsignedBigInteger('user_id');
+        $table->string('station_name');
+        $table->enum('fuel_type', ['Diesel', 'Unleaded', 'Premium']);
+        $table->decimal('price_per_liter', 8, 2);
+        $table->timestamps();
+
+        $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+    });
+}
 
     /**
      * Reverse the migrations.
